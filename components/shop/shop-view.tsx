@@ -6,10 +6,9 @@ import { SlidersHorizontal, X } from 'lucide-react'
 import { ProductGrid } from '@/components/product/product-card'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
-import { categories, getCategory } from '@/lib/data/content'
-import { inStock, lowestPrice, maxDiscount, products } from '@/lib/data/products'
-import { searchProducts } from '@/components/site/search-box'
-import type { CategoryId } from '@/lib/types'
+import { useCatalogue } from '@/lib/catalogue/context'
+import { inStock, lowestPrice, maxDiscount, searchProducts } from '@/lib/catalogue/helpers'
+import type { Category, CategoryId } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 const SORTS = [
@@ -46,7 +45,7 @@ function Check({ checked, onChange, label }: { checked: boolean; onChange: () =>
   )
 }
 
-function FilterPanel({ f, set }: { f: Filters; set: (f: Filters) => void }) {
+function FilterPanel({ f, set, categories }: { f: Filters; set: (f: Filters) => void; categories: Category[] }) {
   const toggle = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v])
   return (
     <div className="flex flex-col gap-8">
@@ -105,6 +104,8 @@ function FilterPanel({ f, set }: { f: Filters; set: (f: Filters) => void }) {
 }
 
 export function ShopView() {
+  const { products, categories } = useCatalogue()
+  const getCategory = (id: string) => categories.find((c) => c.id === id)
   const params = useSearchParams()
   const router = useRouter()
   const q = params.get('q') ?? ''
@@ -133,7 +134,7 @@ export function ShopView() {
   }
 
   const results = useMemo(() => {
-    let list = q ? searchProducts(q) : products.filter((p) => p.enabled)
+    let list = q ? searchProducts(products, q) : products.filter((p) => p.enabled)
     if (tag && tag !== 'offer') list = list.filter((p) => p.tags.includes(tag as never))
     if (filters.categories.length) list = list.filter((p) => filters.categories.includes(p.category))
     if (filters.weights.length) list = list.filter((p) => p.variants.some((v) => filters.weights.includes(v.weight)))
@@ -154,7 +155,7 @@ export function ShopView() {
     if (sort === 'price-desc') sorted.sort((a, b) => (lowestPrice(b) ?? Number.NEGATIVE_INFINITY) - (lowestPrice(a) ?? Number.NEGATIVE_INFINITY))
     if (sort === 'rating') sorted.sort((a, b) => b.rating - a.rating)
     return sorted
-  }, [q, tag, filters, sort])
+  }, [products, q, tag, filters, sort])
 
   const activeCount =
     filters.categories.length + filters.weights.length + (filters.price ? 1 : 0) + (filters.rating ? 1 : 0) + (filters.inStockOnly ? 1 : 0) + (filters.offersOnly ? 1 : 0)
@@ -206,7 +207,7 @@ export function ShopView() {
       <div className="grid gap-10 lg:grid-cols-[240px_1fr]">
         <aside className="hidden lg:block" aria-label="Filters">
           <div className="sticky top-40 flex flex-col gap-6">
-            <FilterPanel f={filters} set={setFilters} />
+            <FilterPanel f={filters} set={setFilters} categories={categories} />
             {activeCount > 0 && (
               <Button variant="ghost" onClick={reset} className="w-fit text-gold">
                 <X /> Clear all filters
@@ -236,7 +237,7 @@ export function ShopView() {
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
         <SheetContent side="left" className="overflow-y-auto bg-background p-6">
           <SheetTitle className="font-serif text-2xl">Filters</SheetTitle>
-          <FilterPanel f={filters} set={setFilters} />
+          <FilterPanel f={filters} set={setFilters} categories={categories} />
           <div className="mt-4 grid grid-cols-2 gap-2">
             <Button variant="outline" onClick={reset}>Clear</Button>
             <Button onClick={() => setMobileOpen(false)}>Show {results.length}</Button>

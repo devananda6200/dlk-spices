@@ -5,22 +5,22 @@ import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { MessageCircle, Send, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { products, lowestPrice, recommendProductsForQuery } from '@/lib/data/products'
+import { lowestPrice, recommendProductsForQuery, matchesProductSearch } from '@/lib/catalogue/helpers'
+import { useCatalogue } from '@/lib/catalogue/context'
 import { formatINR } from '@/lib/pricing'
 import type { Product } from '@/lib/types'
 
 type Msg = { role: 'user' | 'assistant'; text: string; products?: Product[] }
-
-const pick = (...ids: string[]) => ids.map((id) => products.find((p) => p.id === id)!).filter(Boolean)
 
 /**
  * Preview-mode responder. When the backend is ready, replace `reply` with a
  * call to a server route (e.g. POST /api/assistant) using the AI SDK — keep
  * the provider key on the server, never in this component.
  */
-function reply(input: string): Msg {
+function reply(products: Product[], input: string): Msg {
+  const pick = (...terms: string[]) => terms.map((term) => products.find((p) => matchesProductSearch(p, term))).filter((p): p is Product => !!p)
   const q = input.toLowerCase()
-  const recommendations = recommendProductsForQuery(input)
+  const recommendations = recommendProductsForQuery(products, input)
   const namedProduct = recommendations[0]
   if (namedProduct)
     return {
@@ -29,21 +29,21 @@ function reply(input: string): Msg {
       products: recommendations,
     }
   if (/fish|meen|മീൻ/.test(q))
-    return { role: 'assistant', text: 'For a classic Kerala meen curry, pair smoky kudampuli with our fish curry masala, a pinch of fenugreek and fresh curry leaves.', products: pick('p-kudam-puli', 'p-fish-masala', 'p-fenugreek') }
+    return { role: 'assistant', text: 'For a classic Kerala meen curry, pair smoky kudampuli with our fish curry masala, a pinch of fenugreek and fresh curry leaves.', products: pick('Kudampuli', 'Fish Curry Masala', 'Fenugreek') }
   if (/chicken|kozhi/.test(q))
-    return { role: 'assistant', text: 'A nadan chicken curry comes alive with Kerala chicken masala, freshly crushed kurumulaku and a little fennel.', products: pick('p-chicken-masala', 'p-kurumulaku', 'p-fennel') }
+    return { role: 'assistant', text: 'A nadan chicken curry comes alive with Kerala chicken masala, freshly crushed kurumulaku and a little fennel.', products: pick('Kerala Chicken Masala', 'Kurumulaku', 'Fennel') }
   if (/sambar|rasam|tamarind|puli/.test(q))
-    return { role: 'assistant', text: 'Sambar and rasam need valan puli for tang, plus sambar powder, mustard seeds and curry leaves for tempering.', products: pick('p-valan-puli', 'p-sambar', 'p-mustard') }
+    return { role: 'assistant', text: 'Sambar and rasam need valan puli for tang, plus sambar powder, mustard seeds and curry leaves for tempering.', products: pick('Valan Puli', 'Sambar Powder', 'Mustard') }
   if (/biriyani|biryani|pulao/.test(q))
-    return { role: 'assistant', text: 'For biriyani, layer whole elam, cloves and cinnamon with a spoon of garam masala at the end.', products: pick('p-elam', 'p-cloves', 'p-cinnamon', 'p-garam-masala') }
+    return { role: 'assistant', text: 'For biriyani, layer whole elam, cloves and cinnamon with a spoon of garam masala at the end.', products: pick('Elam', 'Cloves', 'Cinnamon', 'Garam Masala') }
   if (/chai|tea|coffee|kaapi|ginger|chukku/.test(q))
-    return { role: 'assistant', text: 'Chukku kaapi or masala chai: dry ginger, a crushed cardamom pod and a few peppercorns make a warming cup.', products: pick('p-chukku', 'p-elam', 'p-kurumulaku') }
+    return { role: 'assistant', text: 'Chukku kaapi or masala chai: dry ginger, a crushed cardamom pod and a few peppercorns make a warming cup.', products: pick('Chukku', 'Elam', 'Kurumulaku') }
   if (/store|storage|fresh/.test(q))
     return { role: 'assistant', text: 'Keep spices in an airtight container in a cool, dry place away from sunlight and moisture. Whole spices hold aroma longer — grind just before use.' }
   if (/order|track|deliver/.test(q))
-    return { role: 'assistant', text: 'You can check any order on the Track Order page using your order ID and email. Live tracking will connect once shipping partners are set up.' }
+    return { role: 'assistant', text: 'Online ordering and delivery tracking are being set up. Please contact DLK for order enquiries.' }
   if (/kerala|special|traditional/.test(q))
-    return { role: 'assistant', text: 'Our Kerala essentials: kurumulaku (black pepper), elam (cardamom), chukku (dry ginger), kudampuli and valan puli.', products: pick('p-kurumulaku', 'p-elam', 'p-chukku', 'p-kudam-puli') }
+    return { role: 'assistant', text: 'Our Kerala essentials: kurumulaku (black pepper), elam (cardamom), chukku (dry ginger), kudampuli and valan puli.', products: pick('Kurumulaku', 'Elam', 'Chukku', 'Kudampuli') }
   return {
     role: 'assistant',
     text: 'I can suggest spices for a dish, share storage tips, or help you find a product. Try “What do I need for fish curry?”',
@@ -53,6 +53,7 @@ function reply(input: string): Msg {
 const SUGGESTIONS = ['Spices for Kerala fish curry', 'What goes into biriyani?', 'How to store spices?', 'Show Kerala specialities']
 
 export function SpiceAssistant() {
+  const { products } = useCatalogue()
   const [open, setOpen] = useState(false)
   const [input, setInput] = useState('')
   const [msgs, setMsgs] = useState<Msg[]>([
@@ -66,7 +67,7 @@ export function SpiceAssistant() {
 
   const send = (text: string) => {
     if (!text.trim()) return
-    setMsgs((m) => [...m, { role: 'user', text }, reply(text)])
+    setMsgs((m) => [...m, { role: 'user', text }, reply(products, text)])
     setInput('')
   }
 

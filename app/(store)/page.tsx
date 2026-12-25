@@ -10,17 +10,19 @@ import {
   Testimonials,
   WhyDlk,
 } from '@/components/home/sections'
-import { byTag, products } from '@/lib/data/products'
+import { getPublicCatalogue } from '@/lib/server/catalogue'
 
-export default function HomePage() {
-  const kerala = ['p-kurumulaku', 'p-elam', 'p-chukku', 'p-kudam-puli', 'p-valan-puli']
-    .map((id) => products.find((p) => p.id === id)!)
+export default async function HomePage() {
+  const { products, categories } = await getPublicCatalogue().catch(() => ({ products: [], categories: [] }))
+  const byTag = (tag: string) => products.filter((p) => p.tags.some((t) => t === tag))
+  const kerala = products.filter((p) => p.tags.includes('kerala') || p.category === 'kerala-specialities')
   const newest = [...products].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 
   return (
     <>
       <Hero />
-      <CategoryGrid />
+      <CategoryGrid categories={categories} />
+      {products.length === 0 && <p className="mx-auto max-w-7xl px-4 py-8 text-muted-foreground">Our catalogue is being prepared. Please check back soon.</p>}
       <ProductRail
         eyebrow="Best Sellers"
         title="Kitchen favourites"

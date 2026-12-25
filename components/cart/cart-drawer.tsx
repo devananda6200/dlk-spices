@@ -7,11 +7,13 @@ import { buttonVariants } from '@/components/ui/button'
 import { CartLine } from '@/components/cart/cart-line'
 import { computeTotals, formatINR, FREE_SHIPPING_THRESHOLD } from '@/lib/pricing'
 import { useStore } from '@/lib/store'
+import { useCatalogue } from '@/lib/catalogue/context'
 import { cn } from '@/lib/utils'
 
 export function CartDrawer() {
+  const { products } = useCatalogue()
   const { cart, cartOpen, setCartOpen, coupon } = useStore()
-  const totals = computeTotals(cart, coupon)
+  const totals = computeTotals(cart, coupon, products)
   const remaining = FREE_SHIPPING_THRESHOLD - totals.subtotal
 
   return (
@@ -55,7 +57,7 @@ export function CartDrawer() {
                 <span className="text-muted-foreground">Subtotal</span>
                 <span className="text-lg font-semibold">{formatINR(totals.subtotal)}</span>
               </div>
-              <p className="text-xs text-muted-foreground">Shipping, coupons and taxes calculated at checkout.</p>
+              <p className="text-xs text-muted-foreground">Shipping and availability are checked at checkout.</p>
               <div className="grid grid-cols-2 gap-2">
                 <Link href="/cart" onClick={() => setCartOpen(false)} className={cn(buttonVariants({ variant: 'outline' }), 'h-11')}>
                   View Cart

@@ -1,14 +1,8 @@
-export type CategoryId =
-  | 'whole-spices'
-  | 'chilli-powders'
-  | 'spice-powders'
-  | 'curry-masalas'
-  | 'blended-seasonings'
-  | 'kerala-specialities'
-  | 'seeds-herbs'
+export type CategoryId = string
 
 export type Category = {
   id: CategoryId
+  databaseId?: string
   name: string
   nameMl: string
   description: string
@@ -16,6 +10,7 @@ export type Category = {
 }
 
 export type Variant = {
+  id?: string
   weight: string
   /** Admin configured packaging for this individual weight. */
   packaging?: string

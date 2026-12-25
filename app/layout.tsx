@@ -1,4 +1,4 @@
-import { Analytics } from '@vercel/analytics/next'
+import { SiteAnalytics } from '@/components/site/site-analytics'
 import type { Metadata, Viewport } from 'next'
 import { Manrope, Marcellus, Noto_Sans_Malayalam } from 'next/font/google'
 import { StoreProvider } from '@/lib/store'
@@ -43,7 +43,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           {children}
           <Toaster position="bottom-left" />
         </StoreProvider>
-        {process.env.NODE_ENV === 'production' && <Analytics />}
+        {process.env.NODE_ENV === 'production' && <SiteAnalytics />}
       </body>
     </html>
   )

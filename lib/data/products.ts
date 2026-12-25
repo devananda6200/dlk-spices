@@ -1,8 +1,8 @@
 import type { Product, Variant } from '@/lib/types'
 
 /**
- * Initial editable catalogue (mock data).
- * Replace with GET /api/products once the backend is connected.
+ * Legacy catalogue fixture (mock data), retained as a content reference only.
+ * The application now reads its catalogue through lib/server/catalogue.ts.
  * Not a confirmed list of DLK Spices India products.
  */
 

@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useState } from 'react'
 import type { CartItem } from '@/lib/types'
 import { PREVIEW_COUPONS } from '@/lib/pricing'
+import { parseStoredState } from '@/lib/cart-storage'
 
 /**
  * Client store for cart, wishlist, recently viewed and search history.
@@ -117,7 +118,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(KEY)
-      if (raw) dispatch({ type: 'hydrate', state: { ...initial, ...JSON.parse(raw) } })
+      if (raw) dispatch({ type: 'hydrate', state: parseStoredState(JSON.parse(raw)) })
     } catch {
       // ignore corrupted storage
     }
@@ -125,7 +126,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   useEffect(() => {
-    if (hydrated) window.localStorage.setItem(KEY, JSON.stringify(state))
+    if (hydrated) {
+      try { window.localStorage.setItem(KEY, JSON.stringify(state)) }
+      catch { /* Storage may be disabled or full; the cart still works in memory. */ }
+    }
   }, [state, hydrated])
 
   const isWishlisted = useCallback((id: string) => state.wishlist.includes(id), [state.wishlist])

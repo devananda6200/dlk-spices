@@ -5,24 +5,19 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Clock, Search, X } from 'lucide-react'
-import { matchesProductSearch, products } from '@/lib/data/products'
+import { useCatalogue } from '@/lib/catalogue/context'
+import { lowestPrice, searchProducts } from '@/lib/catalogue/helpers'
 import { formatINR } from '@/lib/pricing'
 import { useStore } from '@/lib/store'
-import { lowestPrice } from '@/lib/data/products'
-
-export function searchProducts(q: string) {
-  const term = q.trim().toLowerCase()
-  if (!term) return []
-  return products.filter((p) => matchesProductSearch(p, term) || [p.spiceType, p.category].some((f) => f.toLowerCase().includes(term)))
-}
 
 export function SearchBox({ onNavigate, autoFocus }: { onNavigate?: () => void; autoFocus?: boolean }) {
+  const { products } = useCatalogue()
   const router = useRouter()
   const { searchHistory, addSearch, clearSearchHistory } = useStore()
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
-  const results = useMemo(() => searchProducts(query).slice(0, 6), [query])
+  const results = useMemo(() => searchProducts(products, query).slice(0, 6), [products, query])
   const popular = ['Kurumulaku', 'Elam', 'Kudampuli', 'Chukku', 'Garam Masala']
 
   useEffect(() => {

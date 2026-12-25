@@ -7,11 +7,13 @@ import { CartLine } from '@/components/cart/cart-line'
 import { OrderSummary } from '@/components/cart/order-summary'
 import { computeTotals } from '@/lib/pricing'
 import { useStore } from '@/lib/store'
+import { useCatalogue } from '@/lib/catalogue/context'
 import { cn } from '@/lib/utils'
 
 export default function CartPage() {
+  const { products } = useCatalogue()
   const { cart, coupon, hydrated } = useStore()
-  const { lines } = computeTotals(cart, coupon)
+  const { lines } = computeTotals(cart, coupon, products)
 
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-12">

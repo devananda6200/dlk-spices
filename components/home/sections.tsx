@@ -5,12 +5,12 @@ import { SectionHeading } from '@/components/site/section-heading'
 import { ProductCard } from '@/components/product/product-card'
 import { RatingStars } from '@/components/product/rating-stars'
 import { buttonVariants } from '@/components/ui/button'
-import { categories, homepageReviews, blogPosts } from '@/lib/data/content'
-import type { Product } from '@/lib/types'
+import { homepageReviews, blogPosts } from '@/lib/data/content'
+import type { Category, Product } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { NewsletterForm } from '@/components/home/newsletter-form'
 
-export function CategoryGrid() {
+export function CategoryGrid({ categories }: { categories: Category[] }) {
   return (
     <section className="mx-auto flex max-w-7xl flex-col gap-10 px-4 py-20">
       <SectionHeading eyebrow="Shop by category" title="From the spice gardens of Kerala" href="/shop" linkLabel="Shop all spices" />
@@ -48,6 +48,7 @@ export function ProductRail({
   href: string
   className?: string
 }) {
+  if (!products.length) return null
   return (
     <section className={cn('py-20', className)}>
       <div className="mx-auto flex max-w-7xl flex-col gap-10 px-4">
@@ -63,6 +64,7 @@ export function ProductRail({
 }
 
 export function KeralaSpotlight({ products }: { products: Product[] }) {
+  if (!products.length) return null
   return (
     <section className="kerala-lattice border-y border-border bg-charcoal py-20">
       <div className="mx-auto grid max-w-7xl gap-12 px-4 lg:grid-cols-5">

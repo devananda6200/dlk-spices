@@ -11,8 +11,8 @@ import { RatingStars } from '@/components/product/rating-stars'
 import { QuantityStepper } from '@/components/cart/cart-line'
 import { ProductCard } from '@/components/product/product-card'
 import { formatINR } from '@/lib/pricing'
-import { getCategory, questions, reviewsFor } from '@/lib/data/content'
-import { getProductById, products } from '@/lib/data/products'
+import { questions } from '@/lib/data/content'
+import { useCatalogue } from '@/lib/catalogue/context'
 import { useStore } from '@/lib/store'
 import type { Product } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -74,92 +74,16 @@ function Disclosure({ title, children, defaultOpen }: { title: string; children:
   )
 }
 
-function Reviews({ product }: { product: Product }) {
-  const all = reviewsFor(product.id)
-  const [sort, setSort] = useState<'recent' | 'helpful' | 'high' | 'low'>('helpful')
-  const [stars, setStars] = useState(0)
-  const list = all
-    .filter((r) => !stars || r.rating === stars)
-    .sort((a, b) =>
-      sort === 'recent' ? b.date.localeCompare(a.date) : sort === 'high' ? b.rating - a.rating : sort === 'low' ? a.rating - b.rating : b.helpful - a.helpful,
-    )
-  const dist = [5, 4, 3, 2, 1].map((s) => ({ s, n: all.filter((r) => r.rating === s).length }))
-
-  return (
-    <section aria-labelledby="reviews" className="grid gap-10 lg:grid-cols-[280px_1fr]">
-      <div className="flex flex-col gap-4">
-        <h2 id="reviews" className="font-serif text-3xl">Customer reviews</h2>
-        <div className="flex items-center gap-3">
-          <span className="font-serif text-5xl text-gold">{product.rating}</span>
-          <div className="flex flex-col gap-1">
-            <RatingStars rating={product.rating} />
-            <span className="text-xs text-muted-foreground">{product.reviewCount} ratings</span>
-          </div>
-        </div>
-        <ul className="flex flex-col gap-1.5">
-          {dist.map(({ s, n }) => (
-            <li key={s}>
-              <button
-                type="button"
-                onClick={() => setStars(stars === s ? 0 : s)}
-                aria-pressed={stars === s}
-                className={cn('flex w-full items-center gap-2 text-xs', stars === s && 'text-gold')}
-              >
-                <span className="w-6">{s}★</span>
-                <span className="h-2 flex-1 overflow-hidden rounded-full bg-secondary">
-                  <span className="block h-full bg-gold" style={{ width: `${(n / all.length) * 100}%` }} />
-                </span>
-                <span className="w-4 text-right">{n}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        <p className="text-xs text-muted-foreground">Sample reviews for preview. “Verified purchase” badges appear only for real orders once the backend is live.</p>
-      </div>
-      <div className="flex flex-col gap-4">
-        <div className="flex items-center justify-end gap-2">
-          <label htmlFor="review-sort" className="text-sm text-muted-foreground">Sort</label>
-          <select id="review-sort" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} className="h-9 rounded-md border border-input bg-secondary px-3 text-sm">
-            <option value="helpful">Most helpful</option>
-            <option value="recent">Most recent</option>
-            <option value="high">Highest rating</option>
-            <option value="low">Lowest rating</option>
-          </select>
-        </div>
-        <ul className="flex flex-col gap-4">
-          {list.map((r) => (
-            <li key={r.id} className="flex flex-col gap-2 rounded-xl border border-border bg-card p-5">
-              <div className="flex items-center justify-between">
-                <RatingStars rating={r.rating} size={12} />
-                <time className="text-xs text-muted-foreground" dateTime={r.date}>
-                  {new Date(r.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
-                </time>
-              </div>
-              <h3 className="font-medium">{r.title}</h3>
-              <p className="leading-relaxed text-muted-foreground">{r.body}</p>
-              {r.photos && (
-                <div className="flex gap-2">
-                  {r.photos.map((p) => (
-                    <Image key={p} src={p || '/placeholder.svg'} alt="Customer photo" width={72} height={72} className="rounded-md object-cover" />
-                  ))}
-                </div>
-              )}
-              <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <span>
-                  {r.author}
-                  {r.verifiedPurchase && <span className="ml-2 text-gold">Verified purchase</span>}
-                </span>
-                <span>{r.helpful} found this helpful</span>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
-  )
+function Reviews() {
+  return <section aria-labelledby="reviews" className="space-y-4">
+    <h2 id="reviews" className="font-serif text-3xl">Customer reviews</h2>
+    <p className="text-muted-foreground">No customer reviews yet.</p>
+  </section>
 }
 
 export function ProductDetail({ product }: { product: Product }) {
+  const { products, categories } = useCatalogue()
+  const getProductById = (id: string) => products.find((p) => p.id === id)
   const router = useRouter()
   const { addToCart, toggleWishlist, isWishlisted, addRecent, recent, setCartOpen } = useStore()
   const firstAvailable = product.variants.find((v) => (v.stock ?? 0) > 0 && typeof v.price === 'number') ?? product.variants[0]
@@ -169,7 +93,7 @@ export function ProductDetail({ product }: { product: Product }) {
   const purchasable = !!variant && (variant.stock ?? 0) > 0 && typeof variant.price === 'number'
   const discount = variant && typeof variant.mrp === 'number' && typeof variant.price === 'number' && variant.mrp > 0 ? Math.round(((variant.mrp - variant.price) / variant.mrp) * 100) : 0
   const wished = isWishlisted(product.id)
-  const category = getCategory(product.category)
+  const category = categories.find((c) => c.id === product.category)
 
   useEffect(() => {
     addRecent(product.id)
@@ -339,7 +263,7 @@ export function ProductDetail({ product }: { product: Product }) {
         </div>
       </div>
 
-      <Reviews product={product} />
+      <Reviews />
 
       <section aria-labelledby="qa" className="flex flex-col gap-6">
         <h2 id="qa" className="font-serif text-3xl">Questions & answers</h2>
